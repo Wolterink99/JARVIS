@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S. — Workstation Offline</title>
+  <style>
+    :root {
+      --bg: #030304;
+      --panel: rgba(14, 16, 22, 0.92);
+      --border-offline: rgba(248, 113, 113, 0.42);
+      --border-hud: rgba(56, 189, 248, 0.45);
+      --border-gold: rgba(245, 158, 11, 0.55);
+      --red: #f87171;
+      --gold: #fbbf24;
+      --gold-soft: #fcd34d;
+      --cyan: #38bdf8;
+      --green: #34d399;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(245, 158, 11, 0.08), transparent 48%),
+        radial-gradient(circle at 50% 65%, rgba(248, 113, 113, 0.07), transparent 55%),
+        var(--bg);
+      color: #e2e8f0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    .hud-card {
+      width: 100%;
+      max-width: 460px;
+      padding: 24px 26px;
+      background: var(--panel);
+      border: 1px solid var(--border-offline);
+      border-radius: 20px;
+      box-shadow:
+        0 0 40px rgba(0, 0, 0, 0.75),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      text-align: center;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      background: rgba(248, 113, 113, 0.08);
+      border: 1px solid var(--border-offline);
+      border-radius: 999px;
+      color: var(--red);
+      letter-spacing: 0.16em;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 12px var(--red);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.88); }
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-wol {
+      width: 100%;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border-gold);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(220, 38, 38, 0.2));
+      color: var(--gold-soft);
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.16);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-wol:hover:not(:disabled) {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.34), rgba(220, 38, 38, 0.28));
+      box-shadow: 0 0 26px rgba(245, 158, 11, 0.32);
+      transform: translateY(-1px);
+    }
+
+    .btn-wol:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-wol:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .arc-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid var(--cyan);
+      box-shadow: 0 0 10px var(--cyan), inset 0 0 6px var(--cyan);
+      flex-shrink: 0;
+    }
+
+    .secondary-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      cursor: pointer;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(148, 163, 184, 0.08);
+      color: #cbd5e1;
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--border-hud);
+      color: #f8fafc;
+    }
+
+    .feedback {
+      width: 100%;
+      min-height: 20px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      padding: 10px 14px;
+      border-radius: 10px;
+      display: none;
+    }
+
+    .feedback.visible {
+      display: block;
+    }
+
+    .feedback.info {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #bae6fd;
+    }
+
+    .feedback.success {
+      background: rgba(52, 211, 153, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #a7f3d0;
+    }
+
+    .feedback.warn {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      color: #fde68a;
+    }
+
+    .webhook-config {
+      width: 100%;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      text-align: left;
+    }
+
+    .webhook-config.open {
+      display: flex;
+    }
+
+    .webhook-config label {
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .webhook-config input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(3, 3, 4, 0.85);
+      color: #e2e8f0;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.8rem;
+    }
+
+    .refresh-hint {
+      font-size: 0.72rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <main class="hud-card">
+    <div class="status-pill">
+      <span class="dot"></span>
+      <span>WORKSTATION OFFLINE</span>
+    </div>
+
+    <p class="subtitle">
+      J.A.R.V.I.S. heeft momenteel geen verbinding met het workstation.
+    </p>
+
+    <div class="actions">
+      <button id="wolBtn" class="btn-wol" type="button">
+        <span class="arc-icon" aria-hidden="true"></span>
+        <span>Workstation starten (Wake-on-LAN)</span>
+      </button>
+
+      <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+
+      <div class="secondary-row">
+        <button id="retryBtn" class="btn-secondary" type="button">Opnieuw verbinden</button>
+        <button id="configBtn" class="btn-secondary" type="button">Webhook</button>
+      </div>
+    </div>
+
+    <div id="webhookConfig" class="webhook-config">
+      <label for="webhookInput">Home Assistant Webhook-pad</label>
+      <input id="webhookInput" type="text" value="/api/webhook/jarvis_wol" spellcheck="false" />
+    </div>
+
+    <div class="refresh-hint" id="refreshHint">Automatische herverbinding actief...</div>
+  </main>
+
+  <script>
+    (function () {
+      const DEFAULT_WEBHOOK = "/api/webhook/jarvis_wol";
+      const STORAGE_KEY = "jarvis_wol_webhook";
+
+      const wolBtn = document.getElementById("wolBtn");
+      const retryBtn = document.getElementById("retryBtn");
+      const configBtn = document.getElementById("configBtn");
+      const webhookConfig = document.getElementById("webhookConfig");
+      const webhookInput = document.getElementById("webhookInput");
+      const feedbackEl = document.getElementById("feedback");
+      const refreshHint = document.getElementById("refreshHint");
+
+      const params = new URLSearchParams(window.location.search);
+      const savedWebhook = params.get("wol_webhook") || localStorage.getItem(STORAGE_KEY) || DEFAULT_WEBHOOK;
+      webhookInput.value = savedWebhook;
+
+      let reloadTimer = null;
+      function scheduleReload(delayMs) {
+        if (reloadTimer) clearTimeout(reloadTimer);
+        reloadTimer = setTimeout(function () {
+          if (!webhookConfig.classList.contains("open")) {
+            window.location.reload();
+          }
+        }, delayMs);
+      }
+
+      function showFeedback(text, kind) {
+        feedbackEl.textContent = text;
+        feedbackEl.className = "feedback visible " + kind;
+      }
+
+      function getWebhookUrl() {
+        const raw = (webhookInput.value || "").trim() || DEFAULT_WEBHOOK;
+        try {
+          localStorage.setItem(STORAGE_KEY, raw);
+        } catch (_) {}
+        return raw;
+      }
+
+      configBtn.addEventListener("click", function () {
+        const isOpen = webhookConfig.classList.toggle("open");
+        if (isOpen && reloadTimer) {
+          clearTimeout(reloadTimer);
+          refreshHint.textContent = "Automatisch herladen gepauzeerd tijdens configuratie.";
+        } else {
+          refreshHint.textContent = "Automatische herverbinding actief...";
+          scheduleReload(8000);
+        }
+      });
+
+      webhookInput.addEventListener("change", getWebhookUrl);
+
+      retryBtn.addEventListener("click", function () {
+        window.location.reload();
+      });
+
+      wolBtn.addEventListener("click", async function () {
+        const url = getWebhookUrl();
+        wolBtn.disabled = true;
+        showFeedback("Wake-on-LAN signaal wordt verzonden...", "info");
+        if (reloadTimer) clearTimeout(reloadTimer);
+
+        try {
+          const resp = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ source: "jarvis_offline_page" })
+          });
+
+          if (resp.ok) {
+            showFeedback("Wake-on-LAN signaal verzonden. Even geduld...", "success");
+            refreshHint.textContent = "Verbinding wordt over 10 seconden opnieuw gecontroleerd...";
+            scheduleReload(10000);
+          } else {
+            showFeedback(
+              "Webhook nog niet gevonden (HTTP " + resp.status + "). Maak in Home Assistant een automatisering aan met webhook-ID 'jarvis_wol' voor Wake-on-LAN.",
+              "warn"
+            );
+            scheduleReload(15000);
+          }
+        } catch (_) {
+          showFeedback(
+            "Kon webhook '" + url + "' niet bereiken. Controleer of de Wake-on-LAN automatisering in Home Assistant actief is.",
+            "warn"
+          );
+          scheduleReload(15000);
+        } finally {
+          wolBtn.disabled = false;
+        }
+      });
+
+      scheduleReload(6000);
+    })();
+  </script>
+</body>
+</html>
